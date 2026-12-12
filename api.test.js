@@ -64,3 +64,46 @@ test("sessions load current role and reject invalid tokens", async () => {
   });
   assert.equal(admin.role, "admin");
 });
+const event = {
+  code: crypto.randomUUID(),
+  name: "Monsoon",
+  venue: "Pune",
+  category: "Music",
+  date: new Date(Date.now() + 86400000).toISOString(),
+  price: 199.95,
+  seats: 3,
+};
+let id, path;
+test("only admins can publish valid events", async () => {
+  await call("events", 403, user.token, event);
+  await call("events", 400, admin.token, { ...event, price: -1 });
+  id = (await call("events", 201, admin.token, event)).id;
+  path = "events/" + id;
+});
+test("event codes unique on create and edit", async () => {
+  await call("events", 409, admin.token, event);
+  const b = await call("events", 201, admin.token, {
+    ...event,
+    code: crypto.randomUUID(),
+  });
+  await call("events/" + b.id, 409, admin.token, event, "PUT");
+  await call("events/" + b.id, 200, admin.token, null, "DELETE");
+});
+test("combined search filters and seat additions", async () => {
+  const results = await call(
+    "events/search?name=mon&venue=pune&category=Music&minPrice=190&maxPrice=200&from=2020-01-01",
+    200,
+    user.token
+  );
+  assert.ok(results.some((x) => x.id === id));
+  assert.ok(
+    !(await call("events/search?maxPrice=100", 200, user.token)).some(
+      (x) => x.id === id
+    )
+  );
+  await call(path + "/add-seats", 403, user.token, { seats: 1 });
+  assert.equal(
+    (await call(path + "/add-seats", 200, admin.token, { seats: 1 })).seats,
+    4
+  );
+});
