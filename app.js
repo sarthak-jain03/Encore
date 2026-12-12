@@ -96,6 +96,7 @@ export function createApp(db) {
     })
   );
   events(app, db);
+  bookings(app, db);
   app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, req, res, next) => {
     if (err.code === "23505" || err.message.includes("UNIQUE constraint"))
@@ -113,3 +114,5 @@ export function createApp(db) {
 }
 
 import { events } from "./events.js";
+
+import { bookings } from "./bookings.js";

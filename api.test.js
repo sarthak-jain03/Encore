@@ -2,7 +2,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { connect } from "./db.js";
 import { createApp } from "./app.js";
-import { once } from "node:events";
+
 import { unlinkSync } from "node:fs";
 const file = "test-" + process.pid + ".db";
 const db = await connect(process.env.TEST_DATABASE_URL || "", file);
@@ -87,7 +87,7 @@ test("event codes unique on create and edit", async () => {
     code: crypto.randomUUID(),
   });
   await call("events/" + b.id, 409, admin.token, event, "PUT");
-  await call("events/" + b.id, 200, admin.token, null, "DELETE");
+  await call("events/" + b.id, 200, admin.token, undefined, "DELETE");
 });
 test("combined search filters and seat additions", async () => {
   const results = await call(

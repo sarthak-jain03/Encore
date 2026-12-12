@@ -11,3 +11,10 @@ CREATE TABLE IF NOT EXISTS events (
  seats INTEGER NOT NULL CHECK(seats>=0), deleted INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS upcoming ON events(deleted,date);
+CREATE TABLE IF NOT EXISTS bookings (
+ id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id),
+ event_id TEXT NOT NULL REFERENCES events(id), tickets INTEGER NOT NULL CHECK(tickets>0),
+ total_cents BIGINT NOT NULL, booked_at TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'confirmed' CHECK(status IN ('confirmed','cancelled'))
+);
+CREATE INDEX IF NOT EXISTS user_history ON bookings(user_id,booked_at);
