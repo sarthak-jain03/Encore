@@ -1,16 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { check, route } from "./app.js";
+import { check, route, count } from "./helpers.js";
 export const present = ({ cents, ...event }) => ({
   ...event,
   price: cents / 100,
 });
-export function count(value, min = 1) {
-  check(
-    Number.isSafeInteger(value) && value >= min && value <= 1000000,
-    "Count must be a whole number from " + min + " to 1,000,000"
-  );
-  return value;
-}
 function money(n) {
   check(
     typeof n === "number" &&

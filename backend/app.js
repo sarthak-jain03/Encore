@@ -1,3 +1,6 @@
+import { events } from "./events.js";
+import { bookings } from "./bookings.js";
+import { check, route } from "./helpers.js";
 import express from "express";
 import {
   scrypt,
@@ -9,13 +12,7 @@ import {
 import { promisify } from "node:util";
 const derive = promisify(scrypt);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
-export function check(ok, message, status = 400) {
-  if (!ok) throw Object.assign(Error(message), { status });
-}
-export const route = (fn) => (req, res, next) =>
-  Promise.resolve()
-    .then(() => fn(req, res, next))
-    .catch(next);
+
 export async function hashPassword(
   password,
   salt = randomBytes(16).toString("hex")
@@ -112,7 +109,3 @@ export function createApp(db) {
   });
   return app;
 }
-
-import { events } from "./events.js";
-
-import { bookings } from "./bookings.js";

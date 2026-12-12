@@ -68,7 +68,10 @@ export async function connect(
         }),
     };
   }
-  for (const sql of readFileSync("schema.sql", "utf8").split(";"))
+  for (const sql of readFileSync(
+    new URL("./schema.sql", import.meta.url),
+    "utf8"
+  ).split(";"))
     if (sql.trim()) await db.query(sql);
   return db;
 }

@@ -7,12 +7,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node --env-file-if-exists=.env server.js --dev",
-    "start": "node --env-file-if-exists=.env server.js",
-    "build": "vite build",
-    "test": "node --test",
-    "seed": "node --env-file-if-exists=.env seed.js",
-    "screenshots": "npm run build && node capture.js"
+    "dev": "node --env-file-if-exists=backend/.env backend/server.js --dev",
+    "start": "node --env-file-if-exists=backend/.env backend/server.js",
+    "seed": "node --env-file-if-exists=backend/.env backend/seed.js",
+    "test": "node --test backend/api.test.js",
+    "build": "vite build frontend",
+    "screenshots": "npm run build && node frontend/capture.js"
   },
   "dependencies": {
     "express": "^4.21.2",

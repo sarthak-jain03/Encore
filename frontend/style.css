@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
 body{font-family:Inter,system-ui,sans-serif;color:#19172c;background:#f8f8fc}
 .wrap{width:min(1140px,92%);margin:auto}
 h1{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-.05em;line-height:1.13}

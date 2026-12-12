@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
-import { connect } from "./db.js";
-import { createApp } from "./app.js";
+import { connect } from "../backend/db.js";
+import { createApp } from "../backend/app.js";
 import express from "express";
 import { once } from "node:events";
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
@@ -14,9 +14,11 @@ const env = {
   ADMIN_PASSWORD: crypto.randomUUID(),
   DEMO_FILE: file,
 };
-execFileSync(process.execPath, ["seed.js"], { env });
+execFileSync(process.execPath, ["backend/seed.js"], { env });
 const db = await connect("", file);
-const server = createApp(db).use(express.static("dist")).listen(0, "127.0.0.1");
+const server = createApp(db)
+  .use(express.static("frontend/dist"))
+  .listen(0, "127.0.0.1");
 await once(server, "listening");
 let browser;
 try {

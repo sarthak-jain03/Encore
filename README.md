@@ -2,13 +2,19 @@
 
 Encore lets people find live events, reserve multiple seats, and cancel before showtime. Administrators publish events, edit listings and add inventory. Prices are in INR. There is no payment gateway.
 
+## Project layout
+
+- **backend/** contains the Express API, authentication, database connection, SQL schema, seed data and API tests.
+- **frontend/** contains the React app, event cards, poster artwork, Tailwind styles and Vite configuration.
+- **package.json** at the root holds all dependencies and commands. Run every command from the root.
+
 ## Run locally
 
 Use Node.js 24 and npm. If you received a bundle, first run `git clone Sarthak-Jain.bundle encore` and `cd encore`.
 
 1. Run **npm install**.
-2. Copy .env.example to .env. In PowerShell use **Copy-Item .env.example .env**.
-3. In Neon, create a project or a dedicated branch and copy its PostgreSQL connection string, including the SSL parameters, into DATABASE_URL. Keep .env private. Set ADMIN_EMAIL to a new email and ADMIN_PASSWORD to a unique password of 8–256 characters. Existing accounts are never promoted by the seed.
+2. If you do not already have backend/.env, run **Copy-Item backend/.env.example backend/.env** in PowerShell.
+3. In Neon, create a project or a dedicated branch and copy its PostgreSQL connection string, including the SSL parameters, into DATABASE_URL in backend/.env. Keep .env private. Set ADMIN_EMAIL to a new email and ADMIN_PASSWORD to a unique password of 8–256 characters. Existing accounts are never promoted by the seed.
 4. Run **npm run seed** to create tables, six example events and the optional administrator. You can remove the admin password from .env after seeding. Without DATABASE_URL, development uses a persistent local encore.db file. Production requires PostgreSQL when NODE_ENV=production.
 5. Run **npm run dev** and visit http://localhost:3000. Express and Vite share the port. Reload after editing frontend files. Register a regular account or sign in as the seeded admin.
 6. For a production build run **npm run build** followed by **npm start**. Provide NODE_ENV=production and DATABASE_URL on your host. Use HTTPS.
@@ -45,11 +51,11 @@ Example event
 
 The React SPA uses Tailwind and Vite. Express authenticates opaque tokens using stored SHA-256 digests. Passwords use salted scrypt. PostgreSQL transactions lock the event before checking inventory and the booking before cancellation. Prices use integer paise. Dates are normalized to UTC ISO strings and displayed locally. A soft-deleted event stays visible in booking history. A cancellation only restores inventory once.
 
-Run **npm test**. The tests send in-process requests through Express using a temporary SQLite file. They share a scenario and run in declaration order. For PostgreSQL set TEST_DATABASE_URL in the shell to an empty disposable Neon branch and run npm test. That run leaves fixtures on the branch. Never point it at production. See [test results](TEST-REPORT.txt). Generate coverage with **node --test --experimental-test-coverage**. Local results cover the SQLite path. PostgreSQL concurrency and browser screenshots require separate verification.
+Run **npm test**. The tests send in-process requests through Express using a temporary SQLite file. They share a scenario and run in declaration order. For PostgreSQL set TEST_DATABASE_URL in the shell to an empty disposable Neon branch and run npm test. That run leaves fixtures on the branch. Never point it at production. See [test results](TEST-REPORT.txt). Generate coverage with **node --test --experimental-test-coverage backend/api.test.js**. Local results cover the SQLite path. PostgreSQL concurrency and browser screenshots require separate verification.
 
 ## My AI Usage
 
-I used OpenAI Codex in ChatGPT to read the brief, plan the API, write failing tests, implement the Express routes, design the SQL schema, build the React interface, debug test failures and prepare documentation. Codex also created the Git commits and the screenshot script. AI assistance was extensive across the project.
+I used OpenAI Codex in ChatGPT to read the brief, plan the API, write failing tests, implement the Express routes, design the SQL schema, build the React interface, debug test failures and prepare documentation. Codex also created the Git commits and the screenshot script. Codex also separated the frontend and backend while keeping one npm setup.
 
 A useful part of this process was testing what happens when two requests claim the same seats. A second issue emerged when editing an event could overwrite a newer seat count. The additional regression test demonstrated the problem before the update condition was changed. A limitation is that a passing local SQLite run cannot establish how separate PostgreSQL connections behave under contention.
 
