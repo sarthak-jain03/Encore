@@ -107,3 +107,44 @@ test("combined search filters and seat additions", async () => {
     4
   );
 });
+async function seats() {
+  return (await call("events", 200, user.token)).find((e) => e.id === id).seats;
+}
+const book = (tickets) => call(path + "/book", null, user.token, { tickets });
+let cancel;
+test("invalid quantities and overselling leave seats untouched", async () => {
+  for (const n of [0, -1, 1.5, "2", null, 5]) assert.equal(await book(n), 400);
+  assert.equal(await seats(), 4);
+});
+test("competing buyers cannot both claim the final tickets", async () => {
+  assert.deepEqual((await Promise.all([book(4), book(4)])).sort(), [201, 400]);
+  assert.equal(await seats(), 0);
+});
+test("booking history preserves purchase price after edits", async () => {
+  await call(path, 200, admin.token, { ...event, seats: 0, price: 500 }, "PUT");
+  const [row] = await call("bookings/me", 200, user.token);
+  assert.equal(row.total, 799.8);
+  assert.equal(row.status, "confirmed");
+  cancel = "bookings/" + row.id + "/cancel";
+  assert.deepEqual(await call("bookings/me", 200, admin.token), []);
+});
+test("owner can cancel exactly once, even with concurrent requests", async () => {
+  await call(cancel, 403, admin.token, {});
+  const run = () => call(cancel, null, user.token, {});
+  assert.deepEqual((await Promise.all([run(), run()])).sort(), [200, 409]);
+  assert.equal(await seats(), 4);
+  assert.equal(
+    (await call("bookings/me", 200, user.token))[0].status,
+    "cancelled"
+  );
+});
+test("started events disappear and reject bookings and cancellations", async () => {
+  const b = await call(path + "/book", 201, user.token, { tickets: 1 });
+  await db.query("UPDATE events SET date=$1 WHERE id=$2", [
+    new Date(0).toISOString(),
+    id,
+  ]);
+  assert.equal(await book(1), 400);
+  await call("bookings/" + b.id + "/cancel", 400, user.token, {});
+  assert.ok(!(await call("events", 200, user.token)).some((x) => x.id === id));
+});
