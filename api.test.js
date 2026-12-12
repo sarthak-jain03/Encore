@@ -148,3 +148,26 @@ test("started events disappear and reject bookings and cancellations", async () 
   await call("bookings/" + b.id + "/cancel", 400, user.token, {});
   assert.ok(!(await call("events", 200, user.token)).some((x) => x.id === id));
 });
+test("stale admin edits cannot restore sold tickets", async () => {
+  const fresh = await call("events", 201, admin.token, {
+    ...event,
+    code: crypto.randomUUID(),
+  });
+  await call("events/" + fresh.id + "/book", 201, user.token, { tickets: 1 });
+  await call(
+    "events/" + fresh.id,
+    409,
+    admin.token,
+    { ...fresh, expectedSeats: 3 },
+    "PUT"
+  );
+  assert.equal(
+    (await call("events", 200, user.token)).find((x) => x.id === fresh.id)
+      .seats,
+    2
+  );
+});
+test("logout revokes the access token", async () => {
+  await call("logout", 200, user.token, {});
+  await call("events", 401, user.token);
+});
