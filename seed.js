@@ -1,7 +1,7 @@
 import { connect } from "./db.js";
 import { hashPassword } from "./app.js";
 import { randomUUID } from "node:crypto";
-const db = await connect();
+const db = await connect(process.env.DATABASE_URL, process.env.DEMO_FILE);
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
 try {
   if (ADMIN_EMAIL) {
