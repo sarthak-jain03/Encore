@@ -95,16 +95,15 @@ export function createApp(db) {
       res.json({ ok: true });
     })
   );
+  events(app, db);
   app.use("/api", (req, res) => res.status(404).json({ error: "Not found" }));
   app.use((err, req, res, next) => {
     if (err.code === "23505" || err.message.includes("UNIQUE constraint"))
-      return res
-        .status(409)
-        .json({
-          error: req.path.includes("auth")
-            ? "Email already registered"
-            : "Event code already exists",
-        });
+      return res.status(409).json({
+        error: req.path.includes("auth")
+          ? "Email already registered"
+          : "Event code already exists",
+      });
     if (!err.status) console.error(err.message);
     res
       .status(err.status || 500)
@@ -112,3 +111,5 @@ export function createApp(db) {
   });
   return app;
 }
+
+import { events } from "./events.js";
