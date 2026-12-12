@@ -5,29 +5,33 @@ import { createApp } from "./app.js";
 import { once } from "node:events";
 import { unlinkSync } from "node:fs";
 const file = "test-" + process.pid + ".db";
-const db = await connect(process.env.TEST_DATABASE_URL, file);
-const server = createApp(db).listen(0);
-await once(server, "listening");
+const db = await connect(process.env.TEST_DATABASE_URL || "", file);
+import { IncomingMessage, ServerResponse } from "node:http";
+import { Socket } from "node:net";
+const app = createApp(db);
 after(async () => {
-  server.close();
   await db.close();
   if (!process.env.TEST_DATABASE_URL) unlinkSync(file);
 });
 async function call(path, status, token, body, method = body ? "POST" : "GET") {
-  const r = await fetch(
-    "http://localhost:" + server.address().port + "/api/" + path,
-    {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + token,
-      },
-      body: JSON.stringify(body),
-    }
-  );
-  const data = await r.json();
-  assert.equal(r.status, status, JSON.stringify(data));
-  return data;
+  const req = new IncomingMessage(new Socket());
+  const payload = JSON.stringify(body) || "";
+  req.method = method;
+  req.url = "/api/" + path;
+  req.headers = {
+    "content-type": "application/json",
+    "content-length": String(Buffer.byteLength(payload)),
+    authorization: "Bearer " + token,
+  };
+  req.push(Buffer.from(payload));
+  req.push(null);
+  const res = new ServerResponse(req);
+  const data = await new Promise((resolve) => {
+    res.end = (value) => resolve(JSON.parse(value));
+    app(req, res);
+  });
+  if (status) assert.equal(res.statusCode, status, JSON.stringify(data));
+  return status ? data : res.statusCode;
 }
 const credentials = {
   email: crypto.randomUUID() + "@example.org",
