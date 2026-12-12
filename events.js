@@ -94,12 +94,22 @@ export function events(app, db) {
   );
   function change(statement, values) {
     return route(async (req, res) => {
+      const guard =
+        req.method === "PUT" && req.body.expectedSeats !== undefined;
+      const args = [req.params.id, ...values(req.body)];
+      const condition = guard
+        ? " AND seats=$" + args.push(count(req.body.expectedSeats, 0))
+        : "";
       const [row] = await db.query(
         "UPDATE events SET " +
           statement +
-          " WHERE id=$1 AND deleted=0 RETURNING *",
-        [req.params.id, ...values(req.body)]
+          " WHERE id=$1 AND deleted=0" +
+          condition +
+          " RETURNING *",
+        args
       );
+      if (guard)
+        check(row, "Availability changed. Refresh before editing.", 409);
       check(row, "Event not found", 404);
       res.json(present(row));
     });

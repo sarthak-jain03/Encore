@@ -160,6 +160,7 @@ function App() {
       else
         await api(event.id ? path : "events", event.id ? "PUT" : "POST", {
           ...data,
+          expectedSeats: event.seats,
           price: +data.price,
           seats: +data.seats,
           date: new Date(data.date).toISOString(),

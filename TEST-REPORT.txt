@@ -1,0 +1,33 @@
+Ô£ö registration ignores role injection and never returns password (62.3104ms)
+Ô£ö duplicate email and incorrect password rejected (63.32ms)
+Ô£ö sessions load current role and reject invalid tokens (84.103ms)
+Ô£ö only admins can publish valid events (8.9903ms)
+Ô£ö event codes unique on create and edit (14.3008ms)
+Ô£ö combined search filters and seat additions (11.1531ms)
+Ô£ö invalid quantities and overselling leave seats untouched (9.771ms)
+Ô£ö competing buyers cannot both claim the final tickets (9.0459ms)
+Ô£ö booking history preserves purchase price after edits (8.7565ms)
+Ô£ö owner can cancel exactly once, even with concurrent requests (10.646ms)
+Ô£ö started events disappear and reject bookings and cancellations (15.3844ms)
+Ô£ö stale admin edits cannot restore sold tickets (16.2453ms)
+Ô£ö logout revokes the access token (7.7636ms)
+Ôä╣ tests 13
+Ôä╣ suites 0
+Ôä╣ pass 13
+Ôä╣ fail 0
+Ôä╣ cancelled 0
+Ôä╣ skipped 0
+Ôä╣ todo 0
+Ôä╣ duration_ms 823.5564
+Ôä╣ start of coverage report
+Ôä╣ ------------------------------------------------------------
+Ôä╣ file        | line % | branch % | funcs % | uncovered lines
+Ôä╣ ------------------------------------------------------------
+Ôä╣ app.js      | 100.00 |    84.38 |   91.67 | 
+Ôä╣ bookings.js | 100.00 |   100.00 |  100.00 | 
+Ôä╣ db.js       |  68.92 |    88.24 |   76.92 | 9-31
+Ôä╣ events.js   | 100.00 |    91.89 |  100.00 | 
+Ôä╣ ------------------------------------------------------------
+Ôä╣ all files   |  94.39 |    90.00 |   91.49 | 
+Ôä╣ ------------------------------------------------------------
+Ôä╣ end of coverage report
