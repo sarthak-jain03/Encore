@@ -64,16 +64,5 @@ Register or sign in with an email and password. Send the returned token as `Auth
 | `npm start` | Serves the built frontend and API through Express |
 | `npm run screenshots` | Captures the demo flow and adds images to this README |
 
-For PostgreSQL tests, set `TEST_DATABASE_URL` in your shell to a disposable Neon branch. Tests leave data behind, so keep this separate from production. For screenshots, install Chromium first with `npx playwright install chromium`.
+For PostgreSQL tests, set `TEST_DATABASE_URL` in your shell to a disposable Neon branch. 
 
-## Deploying to Vercel
-
-Import the repository as a single project. Select **Other** as the framework preset and use the directory containing `vercel.json` as the project root. Set `DATABASE_URL` in the Vercel production environment and deploy.
-
-The included configuration runs `npm run build`, serves `frontend/dist` and routes requests under `/api` to Express. Only the server needs the database credentials.
-
-## My AI Usage
-
-I used OpenAI Codex in ChatGPT to help design the database, write the Express routes and React components, build the test suite and configure Vercel. I also used it for debugging, Git commits and documentation.
-
-One useful test caught a bug where an organizer could open the edit form, someone else could book a ticket, and saving the old form would put that seat back on sale. The form now sends the seat count it originally displayed so the API can reject stale edits. The local SQLite tests cover this scenario, but checking PostgreSQL locking still requires a separate run against Neon.
