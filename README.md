@@ -1,74 +1,79 @@
-# Encore | Event ticket booking
+# Encore
 
-Encore lets people find live events, reserve multiple seats, and cancel before showtime. Administrators publish events, edit listings and add inventory. Prices are in INR. There is no payment gateway.
+Encore is a web app for finding live events and booking tickets. Search by name, venue, category, date or price, then choose how many seats you want. You can view your tickets in **My bookings** and cancel anytime before the event starts.
 
-## Project layout
-
-- **backend/** contains the Express API, authentication, database connection, SQL schema, seed data and API tests.
-- **frontend/** contains the React app, event cards, poster artwork, Tailwind styles and Vite configuration.
-- **package.json** at the root holds all dependencies and commands. Run every command from the root.
-
-## Run locally
-
-Use Node.js 24 and npm. If you received a bundle, first run `git clone Sarthak-Jain.bundle encore` and `cd encore`.
-
-1. Run **npm install**.
-2. If you do not already have backend/.env, run **Copy-Item backend/.env.example backend/.env** in PowerShell.
-3. In Neon, create a project or a dedicated branch and copy its PostgreSQL connection string, including the SSL parameters, into DATABASE_URL in backend/.env. Keep .env private. Set ADMIN_EMAIL to a new email and ADMIN_PASSWORD to a unique password of 8–256 characters. Existing accounts are never promoted by the seed.
-4. Run **npm run seed** to create tables, six example events and the optional administrator. You can remove the admin password from .env after seeding. Without DATABASE_URL, development uses a persistent local encore.db file. Production requires PostgreSQL when NODE_ENV=production.
-5. Run **npm run dev** and visit http://localhost:3000. Express and Vite share the port. Reload after editing frontend files. Register a regular account or sign in as the seeded admin.
-6. For a production build run **npm run build** followed by **npm start**. Provide NODE_ENV=production and DATABASE_URL on your host. Use HTTPS.
-
-## Screenshots
-
-After installing dependencies, run **npx playwright install chromium** and **npm run screenshots**. This starts an isolated local demo, records sign-in, discovery, checkout and booking history, verifies cancellation and inserts the images below. Commit the resulting screenshots and README.
+Organizers can publish events, update prices, add seats and remove listings. Each booking keeps its original price even if the organizer changes the ticket price later. Prices are in Indian rupees. Encore handles reservations only and does not collect payments.
 
 <!-- captures -->
 
-## REST API
+## Getting started
 
-Send JSON with Content-Type application/json. Registration and login accept email and password and return email, role and token. Use Authorization: Bearer <token> for all other routes. Sessions expire after 24 hours. Errors have an error string.
+You need Node.js 24 and npm. Run these commands from the project root.
 
-| Method | Path under /api | Input or result |
+~~~sh
+npm install
+npm run seed
+npm run dev
+~~~
+
+Open [localhost:3000](http://localhost:3000) and create an account. The seed command adds six sample events. Without a database URL, local development uses SQLite and saves your data in `encore.db`.
+
+### Using Neon and creating an admin
+
+To start with PostgreSQL or create an admin account, copy `backend/.env.example` to `backend/.env` before running the seed command. If the file already exists, edit it in place.
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Pooled PostgreSQL connection string from Neon, including SSL parameters |
+| `ADMIN_EMAIL` | New email address for the optional admin account |
+| `ADMIN_PASSWORD` | Admin password of 8–256 characters |
+| `PORT` | Local server port, defaults to 3000 |
+
+Run `npm run seed` again after switching databases. The seed script leaves existing accounts unchanged. You can remove the admin password from the file after the account is created.
+
+## How it works
+
+- **Frontend** — React, Vite and Tailwind CSS in `frontend/`.
+- **Backend** — Node.js and Express in `backend/`. Passwords are hashed with scrypt. Sessions expire after 24 hours.
+- **Database** — PostgreSQL stores prices in paise. When two people try to book the last seat, the first transaction locks the event row. The second checks availability after the first finishes. Cancelling a booking returns its seats exactly once.
+
+## API
+
+Register or sign in with an email and password. Send the returned token as `Authorization: Bearer <token>` on subsequent requests. All paths below start with `/api`.
+
+| Method | Path | Action |
 | --- | --- | --- |
-| POST | /auth/register, /auth/login | email, password |
-| POST | /logout | Revokes current token |
-| GET | /events | Upcoming events in date order |
-| GET | /events/search | name, venue, category, from, to, minPrice, maxPrice |
-| POST | /events | Admin. See event JSON below |
-| PUT | /events/:id | Admin. Full event and optional expectedSeats to detect stale edits |
-| DELETE | /events/:id | Admin. Hides listing while retaining history and code |
-| POST | /events/:id/add-seats | Admin. {"seats":50} |
-| POST | /events/:id/book | {"tickets":2} |
-| GET | /bookings/me | Current user's history |
-| POST | /bookings/:id/cancel | Owner only, before start |
+| POST | `/auth/register`, `/auth/login` | Create an account or sign in |
+| POST | `/logout` | End the current session |
+| GET | `/events` | List upcoming events |
+| GET | `/events/search` | Filter by `name`, `venue`, `category`, `from`, `to`, `minPrice` or `maxPrice` |
+| POST | `/events/:id/book` | Reserve seats with `{"tickets": 2}` |
+| GET | `/bookings/me` | View your booking history |
+| POST | `/bookings/:id/cancel` | Cancel your booking before showtime |
+| POST | `/events` | Publish an event as an admin |
+| PUT | `/events/:id` | Update an event as an admin |
+| DELETE | `/events/:id` | Remove a listing as an admin |
+| POST | `/events/:id/add-seats` | Add capacity as an admin with `{"seats": 50}` |
 
-Example event
+## Development
 
-    {"name":"Jazz Night","code":"JZ01","venue":"Pune","category":"Music","date":"2030-10-11T14:00:00Z","price":499.50,"seats":80}
+| Command | What it does |
+| --- | --- |
+| `npm test` | Runs the API tests with a temporary SQLite database |
+| `npm run build` | Builds the frontend in `frontend/dist` |
+| `npm start` | Serves the built frontend and API through Express |
+| `npm run screenshots` | Captures the demo flow and adds images to this README |
 
-## Design and verification
+For PostgreSQL tests, set `TEST_DATABASE_URL` in your shell to a disposable Neon branch. Tests leave data behind, so keep this separate from production. For screenshots, install Chromium first with `npx playwright install chromium`.
 
-The React SPA uses Tailwind and Vite. Express authenticates opaque tokens using stored SHA-256 digests. Passwords use salted scrypt. PostgreSQL transactions lock the event before checking inventory and the booking before cancellation. Prices use integer paise. Dates are normalized to UTC ISO strings and displayed locally. A soft-deleted event stays visible in booking history. A cancellation only restores inventory once.
+## Deploying to Vercel
 
-Run **npm test**. The tests send in-process requests through Express using a temporary SQLite file. They share a scenario and run in declaration order. For PostgreSQL set TEST_DATABASE_URL in the shell to an empty disposable Neon branch and run npm test. That run leaves fixtures on the branch. Never point it at production. See [test results](TEST-REPORT.txt). Generate coverage with **node --test --experimental-test-coverage backend/api.test.js**. Local results cover the SQLite path. PostgreSQL concurrency and browser screenshots require separate verification.
+Import the repository as a single project. Select **Other** as the framework preset and use the directory containing `vercel.json` as the project root. Set `DATABASE_URL` in the Vercel production environment and deploy.
+
+The included configuration runs `npm run build`, serves `frontend/dist` and routes requests under `/api` to Express. Only the server needs the database credentials.
 
 ## My AI Usage
 
-I used OpenAI Codex in ChatGPT to read the brief, plan the API, write failing tests, implement the Express routes, design the SQL schema, build the React interface, debug test failures and prepare documentation. Codex also created the Git commits and the screenshot script. Codex also separated the frontend and backend while keeping one npm setup.
+I used OpenAI Codex in ChatGPT to help design the database, write the Express routes and React components, build the test suite and configure Vercel. I also used it for debugging, Git commits and documentation.
 
-A useful part of this process was testing what happens when two requests claim the same seats. A second issue emerged when editing an event could overwrite a newer seat count. The additional regression test demonstrated the problem before the update condition was changed. A limitation is that a passing local SQLite run cannot establish how separate PostgreSQL connections behave under contention.
-
-## Before submission
-
-Replace the partial conversation in prompts/ with the full unedited export or a complete copy of every assessment session, including the final reply. Generate and inspect the screenshots. Commit these additions with the required AI co-author trailer where applicable. Run **git bundle create Sarthak-Jain.bundle --all** and **git bundle verify Sarthak-Jain.bundle** from the clone.
-
-## Deploy to Vercel
-
-Use the project root containing package.json and vercel.json. The same project serves the Vite build and the Express API. The API uses Neon and requires DATABASE_URL.
-
-1. Put your current Neon pooled connection string in backend/.env for local use. Run npm run seed once if the database needs sample events or an admin.
-2. Run npx vercel login and npx vercel link from the root. Choose a new project and keep the directory as ./.
-3. In the Vercel project settings, add DATABASE_URL for Production with the Neon connection string. Do not prefix the variable with VITE_. Keep admin credentials local.
-4. Run npx vercel --prod. The included configuration uses npm run build and frontend/dist. If importing via Git, select Other as the framework preset and use the same root and settings.
-5. Open the deployment and verify sign-in, booking and cancellation. Add DATABASE_URL to Preview separately if you use previews, preferably with a separate database branch.
+One useful test caught a bug where an organizer could open the edit form, someone else could book a ticket, and saving the old form would put that seat back on sale. The form now sends the seat count it originally displayed so the API can reject stale edits. The local SQLite tests cover this scenario, but checking PostgreSQL locking still requires a separate run against Neon.
