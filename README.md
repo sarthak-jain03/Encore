@@ -4,7 +4,7 @@ Encore is a web app for finding live events and booking tickets. Search by name,
 
 Organizers can publish events, update prices, add seats and remove listings. Each booking keeps its original price even if the organizer changes the ticket price later. Prices are in Indian rupees. Encore handles reservations only and does not collect payments.
 
-<!-- captures -->
+## Live: https://encore-plum-psi.vercel.app/
 
 ## Getting started
 
