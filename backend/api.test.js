@@ -173,7 +173,7 @@ test("logout revokes the access token", async () => {
 });
 
 test("Vercel forwards nested API paths and keeps query parameters", async () => {
-  const { default: handler } = await import("../api/handler.js");
+  const { makeHandler } = await import("../api/handler.js");
   const req = new IncomingMessage(new Socket());
   req.method = "GET";
   req.url = "/api/events/search?name=Monsoon";
@@ -182,7 +182,7 @@ test("Vercel forwards nested API paths and keeps query parameters", async () => 
   const res = new ServerResponse(req);
   const rows = await new Promise((resolve, reject) => {
     res.end = value => resolve(JSON.parse(value));
-    handler(req, res, db).catch(reject);
+    makeHandler(async () => db)(req, res).catch(reject);
   });
   assert.equal(res.statusCode, 200);
   assert.ok(rows.length && rows.every(row => row.name.includes("Monsoon")));

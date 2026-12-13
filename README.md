@@ -62,3 +62,13 @@ A useful part of this process was testing what happens when two requests claim t
 ## Before submission
 
 Replace the partial conversation in prompts/ with the full unedited export or a complete copy of every assessment session, including the final reply. Generate and inspect the screenshots. Commit these additions with the required AI co-author trailer where applicable. Run **git bundle create Sarthak-Jain.bundle --all** and **git bundle verify Sarthak-Jain.bundle** from the clone.
+
+## Deploy to Vercel
+
+Use the project root containing package.json and vercel.json. The same project serves the Vite build and the Express API. The API uses Neon and requires DATABASE_URL.
+
+1. Put your current Neon pooled connection string in backend/.env for local use. Run npm run seed once if the database needs sample events or an admin.
+2. Run npx vercel login and npx vercel link from the root. Choose a new project and keep the directory as ./.
+3. In the Vercel project settings, add DATABASE_URL for Production with the Neon connection string. Do not prefix the variable with VITE_. Keep admin credentials local.
+4. Run npx vercel --prod. The included configuration uses npm run build and frontend/dist. If importing via Git, select Other as the framework preset and use the same root and settings.
+5. Open the deployment and verify sign-in, booking and cancellation. Add DATABASE_URL to Preview separately if you use previews, preferably with a separate database branch.

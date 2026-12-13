@@ -6,7 +6,7 @@ export async function connect(
 ) {
   let db;
   if (url) {
-    const pool = new pg.Pool({ connectionString: url });
+    const pool = new pg.Pool({ connectionString: url, max: 4, connectionTimeoutMillis: 8000, idleTimeoutMillis: 10000 });
     const run =
       (client) =>
       async (sql, args = []) =>
@@ -68,10 +68,14 @@ export async function connect(
         }),
     };
   }
-  for (const sql of readFileSync(
-    new URL("./schema.sql", import.meta.url),
-    "utf8"
-  ).split(";"))
-    if (sql.trim()) await db.query(sql);
-  return db;
+  try {
+    const schema = readFileSync(new URL("./schema.sql", import.meta.url), "utf8");
+    for (const sql of schema.split(";")) {
+      if (sql.trim()) await db.query(sql);
+    }
+    return db;
+  } catch (error) {
+    await db.close();
+    throw error;
+  }
 }

@@ -1,0 +1,12 @@
+.env
+.env.*
+**/.env
+**/.env.*
+*.db*
+*.bundle
+*.zip
+prompts/
+screenshots/
+frontend/dist/
+backend/api.test.js
+TEST-REPORT.txt

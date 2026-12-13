@@ -5,3 +5,7 @@ dist/
 *.bundle
 *.zip
 history/
+
+.vercel/
+.env.*
+!.env.example
