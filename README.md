@@ -27,15 +27,34 @@ To start with PostgreSQL or create an admin account, copy `backend/.env.example`
 | `DATABASE_URL` | Pooled PostgreSQL connection string from Neon, including SSL parameters |
 | `ADMIN_EMAIL` | New email address for the optional admin account |
 | `ADMIN_PASSWORD` | Admin password of 8–256 characters |
+| `JWT_SECRET` | Private signing key shared by the API instances. Required on Vercel and in production. |
 | `PORT` | Local server port, defaults to 3000 |
 
 Run `npm run seed` again after switching databases. The seed script leaves existing accounts unchanged. You can remove the admin password from the file after the account is created.
 
+Generate a signing key once with the following command and save it as JWT_SECRET in backend/.env. Keep the same key across server restarts. Without a configured key, local development uses a temporary one. Users with tokens from before the JWT migration need to sign in again.
+
+~~~sh
+node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+~~~
+
 ## How it works
 
 - **Frontend** — React, Vite and Tailwind CSS in `frontend/`.
-- **Backend** — Node.js and Express in `backend/`. Passwords are hashed with scrypt. Sessions expire after 24 hours.
+- **Backend** — Node.js and Express in `backend/`. Passwords are hashed with bcrypt. Signed JWTs expire after 24 hours. A session lookup lets users sign out immediately.
 - **Database** — PostgreSQL stores prices in paise. When two people try to book the last seat, the first transaction locks the event row. The second checks availability after the first finishes. Cancelling a booking returns its seats exactly once.
+
+## Reading the backend
+
+Start with a single request, such as booking two tickets.
+
+1. In **backend/routes/eventRoutes.js**, find the POST route for /:id/book.
+2. **backend/middlewares/authMiddleware.js** checks the JWT and session, then sets req.user.
+3. **backend/controllers/bookingController.js** reads the event ID, user ID and ticket count and calls Booking.create.
+4. **backend/models/booking.model.js** locks the event, checks the remaining seats and saves the booking.
+5. **backend/db.js** commits both changes together or rolls them back. The controller returns the booking to React.
+
+The login and event routes follow the same pattern. Controllers handle HTTP requests. Models contain the SQL. You can skip sqlite.js when reading the PostgreSQL flow.
 
 ## API
 

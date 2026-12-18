@@ -23,6 +23,7 @@ export function makeHandler(openDatabase) {
 }
 
 export default makeHandler(async () => {
+  if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET required");
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL required");
   return connect();
 });

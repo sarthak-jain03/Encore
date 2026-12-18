@@ -1,3 +1,6 @@
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { connect } from "./db.js";
@@ -186,4 +189,65 @@ test("Vercel forwards nested API paths and keeps query parameters", async () => 
   });
   assert.equal(res.statusCode, 200);
   assert.ok(rows.length && rows.every(row => row.name.includes("Monsoon")));
+});
+test("registration stores bcrypt and returns a signed 24-hour JWT", async () => {
+  const [row] = await db.query("SELECT * FROM users WHERE email=$1", [credentials.email]);
+  assert.equal(await bcrypt.compare(credentials.password, row.password_hash), true);
+  const payload = jwt.verify(user.token, app.locals.jwtSecret, { algorithms: ["HS256"] });
+  assert.equal(payload.id, row.id);
+  assert.equal(payload.exp - payload.iat, 86400);
+  assert.ok(payload.jti);
+});
+
+test("two logins are independent and invalid JWTs are rejected", async () => {
+  const first = await call("auth/login", 200, null, credentials);
+  const second = await call("auth/login", 200, null, credentials);
+  assert.notEqual(first.token, second.token);
+  await call("events", 401, second.token + "x");
+  await call("logout", 200, first.token, {});
+  await call("events", 401, first.token);
+  await call("events", 200, second.token);
+});
+
+test("bcrypt accepts 72 bytes and rejects longer passwords without truncation", async () => {
+  const email = "limit" + credentials.email;
+  const password = "a".repeat(72);
+  await call("auth/register", 201, null, { email, password });
+  await call("auth/login", 200, null, { email, password });
+  await call("auth/login", 400, null, { email, password: password + "b" });
+});
+
+test("the password limit counts UTF-8 bytes", async () => {
+  const email = "unicode" + credentials.email;
+  const password = String.fromCodePoint(0x00e9).repeat(37);
+  await call("auth/register", 400, null, { email, password });
+});
+
+test("event search includes both price and date boundaries", async () => {
+  const show = await call("events", 201, admin.token, {
+    ...event, code: crypto.randomUUID(), name: "Boundary concert"
+  });
+  const filters = new URLSearchParams({
+    name: "boundary", category: "music", venue: "pune",
+    from: show.date, to: show.date, minPrice: "199.95", maxPrice: "199.95"
+  });
+  const matches = await call("events/search?" + filters, 200, admin.token);
+  assert.ok(matches.some(item => item.id === show.id));
+  filters.set("maxPrice", "199.94");
+  const excluded = await call("events/search?" + filters, 200, admin.token);
+  assert.ok(!excluded.some(item => item.id === show.id));
+  await call("events/search?from=invalid", 400, admin.token);
+});
+
+test("a failed transaction restores the original seat count", async () => {
+  const show = await call("events", 201, admin.token, {
+    ...event, code: crypto.randomUUID()
+  });
+  async function failedBooking(query) {
+    await query("UPDATE events SET seats=0 WHERE id=$1", [show.id]);
+    throw new Error("Booking failed");
+  }
+  await assert.rejects(db.transaction(failedBooking), /Booking failed/);
+  const rows = await db.query("SELECT seats FROM events WHERE id=$1", [show.id]);
+  assert.equal(rows[0].seats, show.seats);
 });

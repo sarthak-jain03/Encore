@@ -1,18 +1,18 @@
 import { connect } from "./db.js";
-import { hashPassword } from "./app.js";
+import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
 const db = await connect(process.env.DATABASE_URL, process.env.DEMO_FILE);
 const { ADMIN_EMAIL, ADMIN_PASSWORD } = process.env;
 try {
   if (ADMIN_EMAIL) {
-    if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 8)
-      throw Error("Set an admin password of 8+ characters");
+    if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 8 || Buffer.byteLength(ADMIN_PASSWORD) > 72)
+      throw Error("Set an admin password of at least 8 characters and at most 72 bytes");
     await db.query(
       "INSERT INTO users(id,email,password_hash,role) VALUES($1,$2,$3,'admin') ON CONFLICT(email) DO NOTHING",
       [
         randomUUID(),
         ADMIN_EMAIL.trim().toLowerCase(),
-        await hashPassword(ADMIN_PASSWORD),
+        await bcrypt.hash(ADMIN_PASSWORD, 10),
       ]
     );
   }
